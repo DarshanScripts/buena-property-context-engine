@@ -83,21 +83,6 @@ async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   return (contentType.includes("application/json") ? JSON.parse(text) : text) as T;
 }
 
-function BuenaLogo() {
-  return (
-    <span className="headline-logo" aria-hidden="true">
-      <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" fill="none" viewBox="0 0 38 38">
-        <path
-          fill="currentColor"
-          fillRule="evenodd"
-          d="M19 0c1.147 0 2.1.885 2.185 2.03l.068.917a10.44 10.44 0 0 1 4.2-.876c5.786 0 10.476 4.69 10.476 10.476a10.44 10.44 0 0 1-.877 4.2l.919.068a2.19 2.19 0 0 1 0 4.37l-.918.068a10.44 10.44 0 0 1 .876 4.2c0 5.786-4.69 10.476-10.476 10.476a10.44 10.44 0 0 1-4.2-.877l-.068.919a2.19 2.19 0 0 1-4.37 0l-.068-.918a10.44 10.44 0 0 1-4.2.876c-5.786 0-10.476-4.69-10.476-10.476 0-1.494.313-2.914.876-4.2l-.918-.068a2.191 2.191 0 0 1 0-4.37l.918-.068a10.44 10.44 0 0 1-.876-4.2c0-5.786 4.69-10.476 10.476-10.476 1.493 0 2.914.313 4.2.876l.068-.918A2.191 2.191 0 0 1 19 0ZM7.924 19l-1.38 1.762a7.573 7.573 0 0 0-1.615 4.691 7.618 7.618 0 0 0 7.618 7.618 7.573 7.573 0 0 0 4.691-1.615L19 30.076l1.762 1.38a7.573 7.573 0 0 0 4.691 1.615 7.618 7.618 0 0 0 7.618-7.618 7.573 7.573 0 0 0-1.615-4.691L30.076 19l1.38-1.762a7.573 7.573 0 0 0 1.615-4.691 7.618 7.618 0 0 0-7.618-7.618 7.573 7.573 0 0 0-4.691 1.615L19 7.924l-1.762-1.38a7.573 7.573 0 0 0-4.691-1.615 7.618 7.618 0 0 0-7.618 7.618 7.57 7.57 0 0 0 1.615 4.691L7.924 19Z"
-          clipRule="evenodd"
-        />
-      </svg>
-    </span>
-  );
-}
-
 export default function Home() {
   const [theme, setTheme] = useState<Theme>("dark");
   const [busy, setBusy] = useState(false);
@@ -108,7 +93,7 @@ export default function Home() {
   const [editingContext, setEditingContext] = useState(false);
   const [contextDraft, setContextDraft] = useState("");
   const [contextEditStatus, setContextEditStatus] = useState(
-    "Human corrections saved here become protected context and are wrapped in <user> tags."
+    "NOTE: Human corrections saved here become protected context and are wrapped in <user> tags."
   );
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [activeThreadId, setActiveThreadId] = useState("");
@@ -295,7 +280,7 @@ export default function Home() {
   function cancelContextEdit() {
     setEditingContext(false);
     setContextDraft("");
-    setContextEditStatus("Human corrections saved here become protected context and are wrapped in <user> tags.");
+    setContextEditStatus("NOTE: Human corrections saved here become protected context and are wrapped in <user> tags.");
   }
 
   async function saveContextEdit() {
@@ -313,7 +298,7 @@ export default function Home() {
       setContextText(result.content);
       setEditingContext(false);
       setContextDraft("");
-      setContextEditStatus(result.message);
+      setContextEditStatus(`NOTE: ${result.message}`);
     } catch (error) {
       setContextEditStatus(error instanceof Error ? error.message : "Context save failed.");
     } finally {
@@ -386,28 +371,18 @@ export default function Home() {
 
   return (
     <main className={`page-shell ${busy ? "busy" : ""}`}>
-      <header className="fixed-header">
-        <h1 className="headline">
-          <span className="headline-line">
-            <span>Context Engine</span>
-            <BuenaLogo />
-            <span>Runs On.</span>
-          </span>
-        </h1>
-        <div className="nav-row">
-          <span>Buena</span>
-          <button className="nav-link" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-            {theme === "dark" ? "Light" : "Dark"}
-          </button>
-        </div>
-      </header>
-
       <section className="stage">
         <div className="grid-frame" aria-hidden="true" />
         <div className="app-shell">
+          <div className="app-chrome">
+            <span className="window-dots" aria-hidden="true" />
+            <span>APP.BUENA.CONTEXT</span>
+            <button className="nav-link chrome-toggle" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+              {theme === "dark" ? "Light" : "Dark"}
+            </button>
+          </div>
           <section className="top-strip">
             <div>
-              <p className="eyebrow">Context</p>
               <h2>One living context for the property.</h2>
             </div>
             <button className="primary" type="button" onClick={() => setResourceOpen(true)}>
