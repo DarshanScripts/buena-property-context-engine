@@ -19,15 +19,18 @@ It ingests bank rows, invoices, emails, letters, master data, and incremental up
 - Reject obvious spam or invalid resources without changing `context.md`.
 - Write accepted resources into the correct context section with protected `AGENT_INTAKE` blocks.
 - See readiness signals for context state, patch count, protected user edits, staged resources, and AI configuration.
+- Use the new bounded agent supervisor API for registered tools, specialist chat, resource intake, dry-run patches, controlled writes, and audit logs.
 
 ## Repository Structure
 
 ```text
 .
 |-- context_engine/        # Python package, CLI, LangGraph workflow, web app
+|-- app/                   # FastAPI agent supervisor API
 |-- data/                  # Source data: bank, emails, invoices, letters, master data, deltas
 |-- frontend/              # Next.js dynamic frontend
 |-- outputs/               # Generated local artifacts, ignored by git
+|-- schema/                # Property-management agent contracts and extraction specs
 |-- schemas/               # Markdown schemas that guide agentic validation and writes
 |-- tests/                 # Unit and web API tests
 |-- IMPLEMENTATION.md      # Implementation notes
@@ -170,6 +173,26 @@ This keeps the feature agentic but controlled. The agent can validate, route, su
 
 The parser, renderer, and patcher still use deterministic Python executors for safety and repeatability, but their task contracts now come from markdown schemas instead of being buried only in code.
 
+## Agent Supervisor API
+
+The newer FastAPI app under `app/` exposes a bounded property-management agent layer:
+
+- `GET /api/v1/agents/tools`: returns the only tools agents are allowed to call.
+- `POST /api/v1/agents/chat`: routes a question to a specialist read-only agent and records an audit event.
+- `POST /api/v1/agents/intake`: validates resource text, rejects spam/noise, and dry-runs or writes the routed context update.
+- `POST /api/v1/agents/patch`: creates a dry-run diff or applies a guarded context patch.
+- `GET /api/v1/agents/audit/{building_id}`: returns the JSONL-backed audit trail.
+
+The agent supervisor uses:
+
+- `app/services/agent_supervisor.py`: orchestration and specialist routing.
+- `app/services/agent_tools.py`: registered tool execution.
+- `app/services/context_guard.py`: protected `<user>...</user>` preservation.
+- `app/services/agent_audit.py`: audit memory.
+- `schema/AGENTIC_CONTEXT_SCHEMA.md`: implementation contract.
+
+Every write-capable action creates an `AgentActionPlan`, runs through the tool registry, generates a dry-run diff, preserves human blocks byte-for-byte, and records the outcome.
+
 ## Testing
 
 Run:
@@ -193,6 +216,11 @@ The tests cover:
 - Direct artifact editing with protected `<user>` tags
 - Preservation of user edits after delta patching
 - Resource intake staging
+- Agent tool registration
+- Specialist chat routing and audit logging
+- Dry-run context patches with no mutation
+- Controlled context writes that preserve `<user>` blocks
+- Spam rejection before any write
 
 ## Current Limitations
 
