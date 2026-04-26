@@ -11,11 +11,7 @@ from app.schemas.buildings import BuildingId
 
 
 class BuildingMemoryService:
-    """Loads `building.md` for a given canonical building id.
-
-    Storage is a flat directory of `<building_id>.md` under settings.output_dir.
-    Real ingestion pipeline writes here; the API reads.
-    """
+    """Loads building markdown for a canonical building id."""
 
     def __init__(self, output_dir: Path) -> None:
         self._output_dir = output_dir

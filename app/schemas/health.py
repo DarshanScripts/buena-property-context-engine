@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 
-class HealthStatus(BaseModel):
+class HealthResponse(BaseModel):
     status: Literal["ok"]
-    env: Literal["dev", "staging", "prod"]
+    env: str
     version: str

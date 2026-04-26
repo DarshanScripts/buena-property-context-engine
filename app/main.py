@@ -2,22 +2,22 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+import logging
 
-import structlog
 from fastapi import FastAPI
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
-log = structlog.get_logger(__name__)
+log = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     configure_logging(settings)
-    log.info("startup", env=settings.env, version=app.version)
+    log.info("startup env=%s version=%s", settings.env, app.version)
     yield
     log.info("shutdown")
 

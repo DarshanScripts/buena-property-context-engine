@@ -1,0 +1,586 @@
+:root {
+  --background: #212121;
+  --panel-bg: #212121;
+  --text-primary: #c2c2c2;
+  --text-strong: #e4e5e7;
+  --text-mid: #909090;
+  --text-dim: #525252;
+  --grid-line: #4c4c4c;
+  --accent: #e4e5e7;
+  --tile: 12px;
+  --side-pad: 28px;
+  --grid-pad: 8px;
+}
+
+:root[data-theme="light"] {
+  --background: #f3f1eb;
+  --panel-bg: #f3f1eb;
+  --text-primary: #252525;
+  --text-strong: #111111;
+  --text-mid: #5e5e5e;
+  --text-dim: #9a9a9a;
+  --grid-line: #c7c2b8;
+  --accent: #111111;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--background);
+}
+
+body {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: "Cascadia Mono", "SFMono-Regular", "Suisse Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  line-height: 20px;
+  text-transform: uppercase;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+select,
+input,
+textarea {
+  border: 1px solid var(--grid-line);
+  border-radius: 0;
+  color: var(--text-primary);
+  background: var(--panel-bg);
+  text-transform: uppercase;
+}
+
+button {
+  min-height: 36px;
+  padding: 0 12px;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+button:hover {
+  color: var(--text-strong);
+  border-color: var(--text-primary);
+}
+
+button:disabled {
+  cursor: wait;
+  color: var(--text-dim);
+}
+
+button.primary,
+.tab.active {
+  color: var(--background);
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+input,
+select {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+}
+
+textarea {
+  width: 100%;
+  min-height: 132px;
+  padding: 12px;
+  resize: vertical;
+  line-height: 20px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 1px solid var(--text-primary);
+  outline-offset: -1px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-dim);
+}
+
+.page-shell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--background);
+  transition: background 0.35s ease, color 0.35s ease;
+}
+
+.nav-link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-mid);
+  background: transparent;
+}
+
+.nav-link:hover {
+  color: var(--text-primary);
+  background: transparent;
+}
+
+.stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.grid-frame {
+  position: absolute;
+  inset: 0 var(--grid-pad);
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to left, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to top, var(--grid-line) 1px, transparent 1px);
+  background-position: 0 0, 0 0, 100% 0, 0 100%;
+  background-repeat: repeat-x, repeat-y, no-repeat, no-repeat;
+  background-size: var(--tile) 100%, 100% var(--tile), 100% 100%, 100% 100%;
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--tile);
+  width: calc(100% - (var(--grid-pad) * 2));
+  height: calc(100% - 16px);
+  margin: 8px auto;
+  padding: 40px var(--tile) var(--tile);
+  border: 1px solid var(--grid-line);
+  background: var(--panel-bg);
+  overflow: hidden;
+  scrollbar-color: var(--grid-line) transparent;
+}
+
+.app-chrome {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border-bottom: 1px solid var(--grid-line);
+  color: var(--text-primary);
+}
+
+.window-dots {
+  position: absolute;
+  left: 10px;
+  width: 4px;
+  height: 4px;
+  color: var(--text-primary);
+  background: currentColor;
+  box-shadow: 8px 0 0 currentColor, 16px 0 0 currentColor;
+}
+
+.chrome-toggle {
+  position: absolute;
+  right: 10px;
+  color: var(--text-mid);
+}
+
+.top-strip,
+.answer-panel,
+.context-panel {
+  border: 1px solid var(--grid-line);
+  background: color-mix(in srgb, var(--panel-bg) 94%, transparent);
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--text-mid);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+h1,
+h3 {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+h2 {
+  max-width: 900px;
+  font-size: clamp(16px, 1.6vw, 22px);
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.helper-copy,
+.soft-status,
+.context-edit-status {
+  margin: 0;
+  color: var(--text-mid);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.split-row,
+.button-row,
+.ask-box {
+  display: grid;
+  grid-template-columns: 1fr 96px;
+  gap: var(--tile);
+}
+
+.split-row,
+.button-row {
+  grid-template-columns: 172px 1fr;
+}
+
+.resource-list,
+.stack-form {
+  display: grid;
+  gap: 8px;
+}
+
+.resource-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tile);
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--grid-line);
+  color: var(--text-mid);
+}
+
+.resource-item strong {
+  color: var(--text-primary);
+  font-weight: 400;
+}
+
+.top-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 12px;
+}
+
+.top-strip .primary {
+  flex: 0 0 auto;
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: minmax(440px, 0.88fr) minmax(720px, 1.12fr);
+  gap: var(--tile);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.answer-panel {
+  padding: var(--tile);
+  min-width: 0;
+  min-height: 0;
+}
+
+.panel-head,
+.context-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--tile);
+  margin-bottom: var(--tile);
+}
+
+.prompt-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 78px;
+  margin: 0 0 var(--tile);
+  overflow: auto;
+}
+
+.prompt-bank button {
+  min-height: 28px;
+  color: var(--text-mid);
+}
+
+pre {
+  margin: 0;
+  overflow: auto;
+  border: 1px solid var(--grid-line);
+  color: var(--text-primary);
+  background: var(--panel-bg);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  text-transform: none;
+  white-space: pre-wrap;
+}
+
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.thread-drawer {
+  display: grid;
+  grid-template-columns: 140px repeat(auto-fit, minmax(132px, 1fr));
+  gap: 8px;
+  max-height: 0;
+  margin-bottom: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.22s ease, margin 0.22s ease, opacity 0.22s ease;
+}
+
+.thread-drawer.open {
+  max-height: 180px;
+  margin-bottom: var(--tile);
+  opacity: 1;
+}
+
+.thread-item {
+  justify-content: flex-start;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-mid);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-item.active {
+  color: var(--background);
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.chat-window {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin-bottom: var(--tile);
+  padding: var(--tile);
+  overflow: auto;
+  border: 1px solid var(--grid-line);
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--grid-line) 30%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--grid-line) 30%, transparent) 1px, transparent 1px),
+    var(--panel-bg);
+  background-size: 24px 24px;
+}
+
+.chat-message {
+  width: min(88%, 620px);
+  padding: 10px 12px;
+  border: 1px solid var(--grid-line);
+  background: var(--panel-bg);
+  text-transform: none;
+}
+
+.chat-message.user {
+  align-self: flex-end;
+  color: var(--background);
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.chat-message.assistant {
+  align-self: flex-start;
+}
+
+.chat-message span {
+  display: block;
+  margin-bottom: 4px;
+  color: inherit;
+  font-size: 10px;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.chat-message p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.agent-note {
+  min-height: 20px;
+  margin: 8px 0 0;
+  color: var(--text-mid);
+  text-transform: none;
+}
+
+.context-panel {
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+.context-head {
+  margin: 0;
+  padding: var(--tile);
+  border-bottom: 1px solid var(--grid-line);
+}
+
+.context-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tab {
+  min-height: 28px;
+}
+
+.context-edit-status {
+  padding: 10px var(--tile);
+  border-bottom: 1px solid var(--grid-line);
+}
+
+.context-preview,
+.context-editor {
+  width: 100%;
+  height: calc(100% - 89px);
+  min-height: 520px;
+  border: 0;
+  padding: var(--tile);
+  background: var(--panel-bg);
+  color: var(--text-primary);
+  text-transform: none;
+}
+
+.context-editor {
+  display: block;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: pre;
+}
+
+.file-drop {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px dashed var(--grid-line);
+  color: var(--text-mid);
+  cursor: pointer;
+}
+
+.file-drop input {
+  display: none;
+}
+
+.resource-dialog {
+  width: min(760px, calc(100vw - 40px));
+  border: 1px solid var(--grid-line);
+  color: var(--text-primary);
+  background: var(--panel-bg);
+  padding: var(--tile);
+}
+
+.resource-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--tile);
+  padding-bottom: var(--tile);
+  margin-bottom: var(--tile);
+  border-bottom: 1px solid var(--grid-line);
+}
+
+.busy {
+  cursor: progress;
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --side-pad: 24px;
+    --grid-pad: 16px;
+  }
+
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --side-pad: 16px;
+    --grid-pad: 12px;
+  }
+
+  body {
+    overflow: auto;
+  }
+
+  .page-shell {
+    position: static;
+    min-height: 100vh;
+  }
+
+  .stage {
+    overflow: visible;
+  }
+
+  .app-shell {
+    height: auto;
+    overflow: visible;
+  }
+
+  h2 {
+    white-space: normal;
+  }
+
+  .content-grid,
+  .split-row,
+  .button-row,
+  .ask-box {
+    grid-template-columns: 1fr;
+  }
+
+  .top-strip,
+  .panel-head,
+  .context-head {
+    flex-direction: column;
+  }
+}
