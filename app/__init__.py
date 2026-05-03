@@ -1,1 +1,1 @@
-"""Buena property context application."""
+"""FastAPI app for the bounded property-context agent layer."""

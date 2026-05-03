@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-from typing import Annotated
+from fastapi import APIRouter, Header
 
-from fastapi import APIRouter, Depends, Path
-
-from app.core.config import Settings, get_settings
+from app.core.config import get_settings
 from app.schemas.agents import (
     AuditLogResponse,
     ChatRequest,
@@ -13,67 +11,75 @@ from app.schemas.agents import (
     IntakeResponse,
     PatchRequest,
     PatchResponse,
+    Role,
+    RollbackRequest,
+    RollbackPreviewResponse,
+    RollbackResponse,
     ToolListResponse,
 )
-from app.schemas.buildings import BuildingId as BuildingIdStr
 from app.services.agent_supervisor import PropertyAgentSupervisor
 
 router = APIRouter()
 
-BuildingId = Annotated[BuildingIdStr, Path(description="Canonical building id, e.g. HAUS-12")]
+
+def role_from_header(value: str) -> Role:
+    return value if value in {"viewer", "editor", "approver", "admin"} else "viewer"  # type: ignore[return-value]
 
 
-def get_supervisor(settings: Annotated[Settings, Depends(get_settings)]) -> PropertyAgentSupervisor:
-    return PropertyAgentSupervisor(output_dir=settings.output_dir)
+def supervisor() -> PropertyAgentSupervisor:
+    return PropertyAgentSupervisor(get_settings().output_dir)
 
 
 @router.get("/tools")
-async def list_agent_tools(
-    supervisor: Annotated[PropertyAgentSupervisor, Depends(get_supervisor)],
-) -> ToolListResponse:
-    return ToolListResponse(tools=supervisor.tool_names())
+def list_agent_tools() -> ToolListResponse:
+    return ToolListResponse(tools=supervisor().tool_names())
 
 
 @router.post("/chat")
-async def chat_with_context(
-    payload: ChatRequest,
-    supervisor: Annotated[PropertyAgentSupervisor, Depends(get_supervisor)],
-) -> ChatResponse:
-    return await supervisor.chat(payload.building_id, payload.question)
+def chat_with_context(payload: ChatRequest, x_agent_role: str = Header(default="viewer")) -> ChatResponse:
+    return supervisor().chat(
+        question=payload.question,
+        building_id=payload.building_id,
+        actor_role=role_from_header(x_agent_role),
+        use_ai=payload.use_ai,
+    )
 
 
 @router.post("/intake")
-async def intake_resource(
-    payload: IntakeRequest,
-    supervisor: Annotated[PropertyAgentSupervisor, Depends(get_supervisor)],
-) -> IntakeResponse:
-    return await supervisor.intake(
-        building_id=payload.building_id,
+def intake_resource(payload: IntakeRequest, x_agent_role: str = Header(default="viewer")) -> IntakeResponse:
+    return supervisor().intake(
+        content=payload.content,
         resource_name=payload.resource_name,
         resource_kind=payload.resource_kind,
-        content=payload.content,
         notes=payload.notes,
+        building_id=payload.building_id,
         apply=payload.apply,
+        actor_role=role_from_header(x_agent_role),
     )
 
 
 @router.post("/patch")
-async def patch_context(
-    payload: PatchRequest,
-    supervisor: Annotated[PropertyAgentSupervisor, Depends(get_supervisor)],
-) -> PatchResponse:
-    return await supervisor.patch(
-        building_id=payload.building_id,
+def patch_context(payload: PatchRequest, x_agent_role: str = Header(default="viewer")) -> PatchResponse:
+    return supervisor().patch(
         target_section=payload.target_section,
         content=payload.content,
         reason=payload.reason,
+        building_id=payload.building_id,
         apply=payload.apply,
+        actor_role=role_from_header(x_agent_role),
     )
 
 
+@router.post("/rollback")
+def rollback_context(payload: RollbackRequest, x_agent_role: str = Header(default="viewer")) -> RollbackResponse:
+    return supervisor().rollback(building_id=payload.building_id, event_id=payload.event_id, actor_role=role_from_header(x_agent_role))
+
+
+@router.post("/rollback-preview")
+def rollback_preview(payload: RollbackRequest, x_agent_role: str = Header(default="viewer")) -> RollbackPreviewResponse:
+    return supervisor().rollback_preview(building_id=payload.building_id, event_id=payload.event_id, actor_role=role_from_header(x_agent_role))
+
+
 @router.get("/audit/{building_id}")
-async def agent_audit(
-    building_id: BuildingId,
-    supervisor: Annotated[PropertyAgentSupervisor, Depends(get_supervisor)],
-) -> AuditLogResponse:
-    return await supervisor.audit(building_id)
+def audit_log(building_id: str) -> AuditLogResponse:
+    return AuditLogResponse(building_id=building_id, events=supervisor().audit_log(building_id))

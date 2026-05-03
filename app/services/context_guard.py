@@ -4,8 +4,7 @@ import difflib
 import re
 from dataclasses import dataclass
 
-
-USER_BLOCK_RE = re.compile(r"<user\b[^>]*>.*?</user>", re.IGNORECASE | re.DOTALL)
+USER_BLOCK_RE = re.compile(r"<user\b[^>]*>.*?</user>", flags=re.IGNORECASE | re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -19,12 +18,8 @@ def extract_user_blocks(markdown: str) -> list[str]:
 
 
 def validate_human_authority(before: str, after: str) -> GuardResult:
-    before_blocks = extract_user_blocks(before)
-    after_blocks = extract_user_blocks(after)
-    if before_blocks != after_blocks:
+    if extract_user_blocks(before) != extract_user_blocks(after):
         return GuardResult(False, "Blocked because protected <user> blocks changed.")
-    if "</user>" in after.replace("</user>", "", len(after_blocks)):
-        return GuardResult(False, "Blocked because the update attempts to create or tamper with user tags.")
     return GuardResult(True, "Protected <user> blocks preserved.")
 
 

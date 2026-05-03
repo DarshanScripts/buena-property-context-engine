@@ -1,65 +1,110 @@
-# BerlinHackBuena
+# Buena Context Engine
 
-Buena Context Engine is a hackathon prototype for turning scattered property-management data into one durable, editable context artifact.
+Buena Context Engine is a hackathon prototype for property management teams. It turns scattered real-estate data into one durable, source-backed, agent-readable property context.
 
-It ingests bank rows, invoices, emails, letters, master data, and incremental updates, then writes a canonical `context.md` for one property. The dashboard lets you run the pipeline, ask questions, stage new resources, and safely edit the compiled artifact with protected `<user>` blocks.
+Property managers usually answer questions by jumping across emails, invoices, bank files, PDFs, owner records, tenant data, contractor notes, and previous decisions. This project compiles those fragments into a living `context.md` artifact, then lets an AI-assisted workspace read, explain, update, and protect that context.
 
-## What Works Now
+## Highlights
 
-- Compile a base property context from `data/`.
-- Apply incremental day folders as patch updates.
-- Replay all deltas.
-- Ask natural-language questions against the compiled context.
-- Use Academic Cloud or Gemini for optional AI synthesis.
-- Edit `context.md` directly from the frontend.
-- Preserve human edits inside `<user>...</user>` blocks during future patches.
-- Stage new resources under `outputs/intake/`.
-- Process staged resources with a schema-guided intake agent.
-- Ask questions through a schema-guided chat agent with local frontend threads.
-- Reject obvious spam or invalid resources without changing `context.md`.
-- Write accepted resources into the correct context section with protected `AGENT_INTAKE` blocks.
-- See readiness signals for context state, patch count, protected user edits, staged resources, and AI configuration.
-- Use the new bounded agent supervisor API for registered tools, specialist chat, resource intake, dry-run patches, controlled writes, and audit logs.
+- Ingests bank rows, invoices, emails, letters, master data, and incremental daily updates.
+- Builds a canonical `context.md` for property `LIE-001`.
+- Supports natural-language Q&A with evidence retrieval before AI synthesis.
+- Uses Claude or Gemini optionally; the deterministic engine works without an AI key.
+- Lets users add new resources through the frontend and preview guarded writes.
+- Lets users manually edit the artifact while preserving human-confirmed text in protected `<user>...</user>` blocks.
+- Shows an interactive mechanism page that visualizes how data moves from sources to context, chat answers, patches, audit logs, and rollback.
+- Provides a bounded FastAPI agent layer with role-aware read, write, intake, audit, and rollback actions.
 
-## Repository Structure
+## Screenshots
+
+### Context Workspace
+
+![Buena Context Engine main workspace](docs/screenshots/main-app.png)
+
+### Interactive Mechanism
+
+![Buena Context Engine mechanism page](docs/screenshots/mechanism.png)
+
+## Demo Flow
+
+Use the guided script in [docs/DEMO.md](docs/DEMO.md).
+
+Quick path:
+
+1. Open `http://127.0.0.1:3000`.
+2. Ask `Who owns WE 01?`.
+3. Open the agent trace and show the retrieval and synthesis steps.
+4. Ask `Add note: Heating contractor confirmed a follow-up appointment for 2026-04-27.`.
+5. Show the highlighted context update in the artifact.
+6. Open `http://127.0.0.1:3000/mechanism` to explain the system visually.
+
+## Architecture
+
+```text
+source data
+  -> parsers and schema contracts
+  -> entity and source registry
+  -> context compiler
+  -> protected context.md
+  -> chat, graph, resource intake, patch preview, audit, rollback
+```
+
+Repository map:
 
 ```text
 .
-|-- context_engine/        # Python package, CLI, LangGraph workflow, web app
-|-- app/                   # FastAPI agent supervisor API
-|-- data/                  # Source data: bank, emails, invoices, letters, master data, deltas
-|-- frontend/              # Next.js dynamic frontend
-|-- outputs/               # Generated local artifacts, ignored by git
-|-- schema/                # Property-management agent contracts and extraction specs
-|-- schemas/               # Markdown schemas that guide agentic validation and writes
-|-- tests/                 # Unit and web API tests
-|-- IMPLEMENTATION.md      # Implementation notes
-|-- PROBLEM_STATEMENT.md   # Challenge/problem description
-|-- prompt.md              # Detailed Lovable prompt for recreating the frontend
-|-- requirements.txt       # Python dependencies
+|-- app/                   # FastAPI bounded agent supervisor API
+|-- context_engine/        # CLI, parsers, patcher, renderer, AI adapter, web API
+|-- data/                  # Hackathon source data and incremental deltas
+|-- docs/                  # Demo, deployment notes, and screenshots
+|-- frontend/              # Next.js frontend
+|-- schemas/               # Markdown task schemas used by agentic flows
+|-- tests/                 # Python tests for engine, web API, and agents
+|-- .env.example           # Safe environment template
+|-- requirements.txt
 `-- pyproject.toml
 ```
 
-## Setup
+## Quick Start
 
-Install dependencies:
+Requirements:
+
+- Python 3.11+
+- Node.js 20+
+- npm
+
+Install Python dependencies:
 
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-Create `.env` in the repo root:
+Install frontend dependencies:
 
-```env
-AI_PROVIDER=academiccloud
-ACADEMIC_CLOUD_API_KEY=your_academic_cloud_key_here
-ACADEMIC_CLOUD_BASE_URL=https://chat-ai.academiccloud.de/v1
-ACADEMIC_CLOUD_MODEL=llama-3.3-70b-instruct
+```powershell
+cd frontend
+npm install
+cd ..
 ```
 
-AI is optional. Without a key, the engine still runs deterministically.
+Create your local environment file:
 
-## Run The Next.js App
+```powershell
+Copy-Item .env.example .env
+```
+
+Optional Claude configuration:
+
+```env
+AI_PROVIDER=claude
+CLAUDE_API_KEY=your_claude_api_key_here
+CLAUDE_BASE_URL=https://api.anthropic.com
+CLAUDE_MODEL=claude-sonnet-4-20250514
+```
+
+AI is optional. Without a key, the context compiler, retrieval, patching, intake guards, and UI still work deterministically.
+
+## Run Locally
 
 Start the Python API:
 
@@ -67,11 +112,10 @@ Start the Python API:
 python -m context_engine serve --host 127.0.0.1 --port 8765
 ```
 
-In a second terminal, start the Next.js frontend:
+Start the Next.js frontend in a second terminal:
 
 ```powershell
 cd frontend
-npm install
 npm run dev
 ```
 
@@ -81,26 +125,12 @@ Open:
 http://127.0.0.1:3000
 ```
 
-The Next.js app proxies `/api/*` to `http://127.0.0.1:8765` by default. To point it at another backend:
+The frontend proxies `/api/*` to `http://127.0.0.1:8765` by default. To point it at another backend:
 
 ```powershell
-$env:NEXT_PUBLIC_API_BASE_URL="http://127.0.0.1:8765"
+$env:NEXT_PUBLIC_API_BASE_URL="https://your-backend-url"
 npm run dev
 ```
-
-Recommended manual flow:
-
-1. Start the Python API and Next.js frontend.
-2. Ask a question in the `Ask` card.
-3. Click `Add resource` and stage a sample email or text.
-4. Click `Process staged`.
-5. Open the `Artifact` column.
-6. Click `Edit context`.
-7. Change a line in `context.md`.
-8. Click `Save with <user> tags`.
-9. Confirm the saved artifact contains protected `<user>...</user>` blocks.
-
-The Python server is now API-only. The frontend lives in the dynamic Next.js app at `http://127.0.0.1:3000`.
 
 ## CLI Usage
 
@@ -128,7 +158,7 @@ Ask from the compiled context:
 python -m context_engine ask --context outputs/properties/LIE-001/context.md --question "What unresolved financial anomalies exist?"
 ```
 
-Use AI synthesis:
+Use optional AI synthesis:
 
 ```powershell
 python -m context_engine ask --context outputs/properties/LIE-001/context.md --question "What should a property manager review first today?" --use-ai
@@ -140,68 +170,71 @@ Show current status:
 python -m context_engine status --output outputs
 ```
 
-Validate staged resources and write accepted evidence into `context.md`:
+Process staged intake resources:
 
 ```powershell
 python -m context_engine process-intake --output outputs
 ```
 
-Status includes:
+## Agentic Guardrails
 
-- Watermark
-- Context existence
-- Latest patch
-- Patch count
-- Protected user edit count
-- Staged resource count
-- AI configured state
-- Extracted metrics
+The repo uses markdown schemas to keep agentic behavior bounded and inspectable:
 
-## Agentic Intake Schemas
+- `schemas/RESOURCE_VALIDATION_SCHEMA.md`: validates resource text and rejects spam/noise.
+- `schemas/CONTEXT_WRITE_SCHEMA.md`: maps accepted resources to safe context sections.
+- `schemas/INGESTION_PROCESS_SCHEMA.md`: describes the end-to-end ingestion process.
+- `schemas/PARSER_SCHEMA.md`: describes source families, filename patterns, and entity patterns.
+- `schemas/RENDER_SCHEMA.md`: defines the `context.md` section order and renderer contract.
+- `schemas/PATCH_SCHEMA.md`: defines patchable sections and locked block patterns.
+- `schemas/CHAT_AGENT_SCHEMA.md`: defines the safe read-only chat contract.
 
-The intake agent reads markdown schemas from `schemas/`:
+The important rule: AI can assist with validation, routing, summarization, and answer synthesis, but source-backed context and protected human edits remain the authority.
 
-- `RESOURCE_VALIDATION_SCHEMA.md`: decides whether a staged resource is valid or spam.
-- `CONTEXT_WRITE_SCHEMA.md`: maps valid resources to allowed `context.md` sections.
-- `INGESTION_PROCESS_SCHEMA.md`: defines the bounded end-to-end process.
-- `PARSER_SCHEMA.md`: defines source families, filename patterns, entity patterns, and email classification/score rules.
-- `RENDER_SCHEMA.md`: defines `context.md` section order, anchors, titles, and renderer tool names.
-- `PATCH_SCHEMA.md`: defines patchable sections and locked block patterns.
-- `CHAT_AGENT_SCHEMA.md`: defines the safe read-only agent contract for chatbot answers.
+## Agent API
 
-This keeps the feature agentic but controlled. The agent can validate, route, summarize, and write accepted resources, but it cannot edit arbitrary files or remove protected user context.
+The `app/` FastAPI layer exposes a bounded agent API:
 
-The parser, renderer, and patcher still use deterministic Python executors for safety and repeatability, but their task contracts now come from markdown schemas instead of being buried only in code.
+- `GET /api/v1/agents/tools`
+- `POST /api/v1/agents/chat`
+- `POST /api/v1/agents/intake`
+- `POST /api/v1/agents/patch`
+- `POST /api/v1/agents/rollback`
+- `GET /api/v1/agents/audit/{building_id}`
 
-## Agent Supervisor API
+Roles are passed with `X-Agent-Role`:
 
-The newer FastAPI app under `app/` exposes a bounded property-management agent layer:
+- `viewer`: chat and read-only access.
+- `editor`: dry-run patch and intake.
+- `approver`: write patch and intake.
+- `admin`: rollback plus all lower permissions.
 
-- `GET /api/v1/agents/tools`: returns the only tools agents are allowed to call.
-- `POST /api/v1/agents/chat`: routes a question to a specialist read-only agent and records an audit event.
-- `POST /api/v1/agents/intake`: validates resource text, rejects spam/noise, and dry-runs or writes the routed context update.
-- `POST /api/v1/agents/patch`: creates a dry-run diff or applies a guarded context patch.
-- `GET /api/v1/agents/audit/{building_id}`: returns the JSONL-backed audit trail.
+## Useful Chat Examples
 
-The agent supervisor uses:
+```text
+Who owns WE 01?
+```
 
-- `app/services/agent_supervisor.py`: orchestration and specialist routing.
-- `app/services/agent_tools.py`: registered tool execution.
-- `app/services/context_guard.py`: protected `<user>...</user>` preservation.
-- `app/services/agent_audit.py`: audit memory.
-- `schema/AGENTIC_CONTEXT_SCHEMA.md`: implementation contract.
+```text
+What should a property manager review first today?
+```
 
-Every write-capable action creates an `AgentActionPlan`, runs through the tool registry, generates a dry-run diff, preserves human blocks byte-for-byte, and records the outcome.
+```text
+Add note: Heating contractor confirmed a follow-up appointment for 2026-04-27.
+```
+
+```text
+Remember: WE 01 owner asked for a payment status review after the next bank import.
+```
 
 ## Testing
 
-Run:
+Run Python tests:
 
 ```powershell
-python -m pytest -q -p no:cacheprovider
+python -m pytest -q
 ```
 
-Validate the Next.js frontend:
+Validate the frontend:
 
 ```powershell
 cd frontend
@@ -209,29 +242,44 @@ npm run typecheck
 npm run build
 ```
 
-The tests cover:
+Current coverage includes:
 
-- Status before generation
-- Bootstrap and ask API flow
-- Direct artifact editing with protected `<user>` tags
-- Preservation of user edits after delta patching
-- Resource intake staging
-- Agent tool registration
-- Specialist chat routing and audit logging
-- Dry-run context patches with no mutation
-- Controlled context writes that preserve `<user>` blocks
-- Spam rejection before any write
+- Context compilation and delta replay
+- Protected `<user>` edit preservation
+- Resource intake staging and guarded writes
+- Agent citations and visual trace nodes
+- Claude/Gemini model-synthesis path when `use_ai=true`
+- Multi-building auto-routing
+- Role-based write and rollback permissions
+- Frontend production build
+
+## Deployment
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+Recommended free split:
+
+- Backend: Render or Railway Python service
+- Frontend: Vercel Next.js project
+
+Only the backend should receive API keys. The frontend should only receive:
+
+```env
+NEXT_PUBLIC_API_BASE_URL=https://your-backend-url
+```
+
+## Security
+
+- `.env` is ignored by git.
+- `outputs/` is ignored by git.
+- Do not commit generated audio/video files or local demo exports.
+- Do not expose API keys with `NEXT_PUBLIC_`.
+- Keep protected `<user>` blocks intact when changing patch logic.
+- Prefer deterministic behavior first; AI should advise or synthesize from retrieved evidence, not become the source of truth.
 
 ## Current Limitations
 
-- Resource intake now writes accepted staged text into `context.md`; deeper native parsing for PDFs/binary files remains a future phase.
-- PDF extraction is represented by the existing sample parsers and source data assumptions.
-- The app currently targets property `LIE-001`.
-- Human edits are intentionally visible in `context.md` so AI and future ingestion can treat them as authoritative.
-
-## Development Notes
-
-- Do not commit `.env`.
-- Do not commit generated `outputs/`.
-- Keep protected `<user>` blocks intact when changing patch logic.
-- Prefer deterministic behavior first; AI should advise or summarize, not become the source of truth.
+- The demo targets property `LIE-001`.
+- Resource intake writes accepted staged text into `context.md`; deeper native parsing for arbitrary binary uploads remains future work.
+- PDF extraction is represented by the existing sample parsers and hackathon data assumptions.
+- Human edits are intentionally visible in `context.md` so future ingestion and AI steps can treat them as authoritative.

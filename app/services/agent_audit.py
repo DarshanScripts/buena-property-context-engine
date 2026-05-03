@@ -5,33 +5,52 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
-import anyio
-
-from app.schemas.agents import AgentActionPlan, AgentAuditEvent, ToolCallRecord
-from app.schemas.buildings import BuildingId
+from app.schemas.agents import AgentActionPlan, AgentAuditEvent, Role, ToolCallRecord
 
 
 class AgentAuditStore:
     def __init__(self, output_dir: Path) -> None:
-        self._root = output_dir / "agent_audit"
+        self.root = output_dir / "agent_audit"
+        self.snapshots = output_dir / "agent_snapshots"
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.snapshots.mkdir(parents=True, exist_ok=True)
 
-    def _path(self, building_id: BuildingId) -> Path:
-        return self._root / f"{building_id}.jsonl"
+    def path(self, building_id: str) -> Path:
+        return self.root / f"{building_id}.jsonl"
 
-    async def append(
+    def snapshot_path(self, building_id: str, event_id: str, label: str) -> Path:
+        directory = self.snapshots / building_id
+        directory.mkdir(parents=True, exist_ok=True)
+        return directory / f"{event_id}.{label}.md"
+
+    def append(
         self,
         *,
-        building_id: BuildingId,
+        building_id: str,
+        actor_role: Role,
         plan: AgentActionPlan,
         tool_calls: list[ToolCallRecord],
         result_status: str,
         result_summary: str,
+        before: str | None = None,
+        after: str | None = None,
     ) -> AgentAuditEvent:
-        await anyio.Path(self._root).mkdir(parents=True, exist_ok=True)
+        event_id = f"AUD-{uuid4().hex[:12]}"
+        before_snapshot = None
+        after_snapshot = None
+        if before is not None:
+            before_path = self.snapshot_path(building_id, event_id, "before")
+            before_path.write_text(before, encoding="utf-8")
+            before_snapshot = str(before_path)
+        if after is not None:
+            after_path = self.snapshot_path(building_id, event_id, "after")
+            after_path.write_text(after, encoding="utf-8")
+            after_snapshot = str(after_path)
         event = AgentAuditEvent(
-            event_id=f"AUD-{uuid4().hex[:12]}",
+            event_id=event_id,
             created_at=datetime.now(UTC).isoformat(),
             building_id=building_id,
+            actor_role=actor_role,
             agent=plan.agent,
             intent=plan.intent,
             mode=plan.mode,
@@ -40,19 +59,25 @@ class AgentAuditStore:
             tool_calls=tool_calls,
             result_status=result_status,  # type: ignore[arg-type]
             result_summary=result_summary,
+            before_snapshot=before_snapshot,
+            after_snapshot=after_snapshot,
         )
-        line = event.model_dump_json() + "\n"
-        async with await anyio.open_file(self._path(building_id), "a", encoding="utf-8") as file:
-            await file.write(line)
+        with self.path(building_id).open("a", encoding="utf-8") as file:
+            file.write(event.model_dump_json() + "\n")
         return event
 
-    async def list(self, building_id: BuildingId) -> list[AgentAuditEvent]:
-        path = self._path(building_id)
-        if not await anyio.Path(path).is_file():
+    def list(self, building_id: str) -> list[AgentAuditEvent]:
+        path = self.path(building_id)
+        if not path.exists():
             return []
-        text = await anyio.Path(path).read_text(encoding="utf-8")
         events = []
-        for line in text.splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 events.append(AgentAuditEvent.model_validate(json.loads(line)))
         return events
+
+    def get(self, building_id: str, event_id: str) -> AgentAuditEvent | None:
+        for event in self.list(building_id):
+            if event.event_id == event_id:
+                return event
+        return None

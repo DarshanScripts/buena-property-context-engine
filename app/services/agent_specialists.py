@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-from app.schemas.agents import AgentActionPlan, AgentIntent, AgentMode
-from app.schemas.buildings import BuildingId
-
+from app.schemas.agents import AgentActionPlan, AgentIntent, AgentMode, Role
 
 SPECIALIST_BY_INTENT: dict[AgentIntent, str] = {
     "financial_anomaly": "financial_anomaly_agent",
@@ -43,9 +41,10 @@ def section_for_resource_kind(kind: str) -> str:
 
 def build_plan(
     *,
-    building_id: BuildingId,
+    building_id: str,
     intent: AgentIntent,
     mode: AgentMode,
+    actor_role: Role,
     objective: str,
     tools: list[str],
     target_section: str | None = None,
@@ -57,6 +56,7 @@ def build_plan(
         mode=mode,
         building_id=building_id,
         objective=objective,
+        actor_role=actor_role,
         tools=tools,
         target_section=target_section,
         confidence=confidence,
@@ -64,8 +64,9 @@ def build_plan(
             "only registered tools may run",
             "building id is path constrained",
             "protected <user> blocks are immutable",
-            "write tools require dry-run patch preview first",
+            "writes require dry-run preview first",
             "all actions append audit events",
+            "write and rollback actions require elevated roles",
         ],
-        rollback="Restore the previous markdown from patch_preview diff or source control.",
+        rollback="Use /api/v1/agents/rollback with an audited write event id.",
     )
