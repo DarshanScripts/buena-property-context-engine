@@ -4,6 +4,8 @@ Buena Context Engine is a hackathon prototype for property management teams. It 
 
 Property managers usually answer questions by jumping across emails, invoices, bank files, PDFs, owner records, tenant data, contractor notes, and previous decisions. This project compiles those fragments into a living `context.md` artifact, then lets an AI-assisted workspace read, explain, update, and protect that context.
 
+[Demo walkthrough](docs/DEMO.md) · [Screenshots](#screenshots) · [Quick start](#quick-start)
+
 ## Highlights
 
 - Ingests bank rows, invoices, emails, letters, master data, and incremental daily updates.
@@ -40,13 +42,14 @@ Quick path:
 
 ## Architecture
 
-```text
-source data
-  -> parsers and schema contracts
-  -> entity and source registry
-  -> context compiler
-  -> protected context.md
-  -> chat, graph, resource intake, patch preview, audit, rollback
+```mermaid
+flowchart TD
+  Sources["Emails, invoices, and other property records"] --> Parsers["Parsers and schema checks"]
+  Parsers --> Registry["Entity and source registry"]
+  Registry --> Compiler["Context compiler"]
+  Compiler --> Context["Protected context.md"]
+  Context --> Read["Cited answers and entity graph"]
+  Context --> Edit["Resource intake, patch review, and rollback"]
 ```
 
 Repository map:
